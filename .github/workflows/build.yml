@@ -17,7 +17,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-            - name: Android SDK
+      - name: Android SDK
         run: |
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKM" --licenses > /dev/null || true
