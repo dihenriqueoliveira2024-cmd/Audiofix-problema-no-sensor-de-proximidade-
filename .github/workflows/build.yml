@@ -207,7 +207,9 @@ jobs:
           import android.media.AudioDeviceInfo
           import android.media.AudioManager
           import android.os.Build
+          import android.os.Handler
           import android.os.IBinder
+          import android.os.Looper
 
           class AudioFixService : Service() {
 
@@ -219,6 +221,13 @@ jobs:
               }
 
               private lateinit var audioManager: AudioManager
+              private val handler = Handler(Looper.getMainLooper())
+              private val keepSpeaker = object : Runnable {
+                  override fun run() {
+                      forceSpeaker()
+                      handler.postDelayed(this, 400)
+                  }
+              }
 
               override fun onBind(intent: Intent?): IBinder? = null
 
@@ -229,12 +238,14 @@ jobs:
 
               override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
                   startAsForeground()
-                  forceSpeaker()
+                  handler.removeCallbacks(keepSpeaker)
+                  handler.post(keepSpeaker)
                   running = true
                   return START_STICKY
               }
 
               override fun onDestroy() {
+                  handler.removeCallbacks(keepSpeaker)
                   releaseSpeaker()
                   running = false
                   super.onDestroy()
@@ -261,8 +272,10 @@ jobs:
 
               @Suppress("DEPRECATION")
               private fun forceSpeaker() {
-                  audioManager.isSpeakerphoneOn = true
-                  if (Build.VERSION.SDK_INT >= 31) {
+                  if (!audioManager.isSpeakerphoneOn) audioManager.isSpeakerphoneOn = true
+                  if (Build.VERSION.SDK_INT >= 31 &&
+                      audioManager.communicationDevice?.type != AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+                  ) {
                       audioManager.availableCommunicationDevices
                           .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
                           ?.let { audioManager.setCommunicationDevice(it) }
