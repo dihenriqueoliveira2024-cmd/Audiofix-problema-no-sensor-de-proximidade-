@@ -261,7 +261,6 @@ jobs:
 
               @Suppress("DEPRECATION")
               private fun forceSpeaker() {
-                  audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
                   audioManager.isSpeakerphoneOn = true
                   if (Build.VERSION.SDK_INT >= 31) {
                       audioManager.availableCommunicationDevices
